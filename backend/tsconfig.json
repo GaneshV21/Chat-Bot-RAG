@@ -13,6 +13,7 @@
     "resolveJsonModule": true,
     "noImplicitAny": true,
     "noUncheckedIndexedAccess": true,
+    "typeRoots": ["./node_modules/@types"],
     "types": ["node"]
   },
   "include": ["src/**/*.ts", "src/middleware/auth.middleware.ts"],
