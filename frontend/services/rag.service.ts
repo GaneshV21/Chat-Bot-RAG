@@ -6,11 +6,26 @@ import type {
   ChatRequest,
 } from "../types/rag.types";
 
+import { getToken } from "./auth.service";
+
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
 if (!API_URL) {
   throw new Error("NEXT_PUBLIC_API_URL is missing");
 }
+
+// Common headers for all authenticated requests.
+const getAuthHeaders = () => {
+  const token = getToken();
+
+  if (!token) {
+    throw new Error("Please login to continue");
+  }
+
+  return {
+    "x-auth-token": token,
+  };
+};
 
 // Upload PDF or DOCX document.
 export const uploadDocument = async (
@@ -21,6 +36,7 @@ export const uploadDocument = async (
 
   const response = await fetch(`${API_URL}/upload`, {
     method: "POST",
+    headers: getAuthHeaders(),
     body: formData,
   });
 
@@ -38,6 +54,7 @@ export const getDocuments =
   async (): Promise<DocumentListResponse> => {
     const response = await fetch(`${API_URL}/documents`, {
       method: "GET",
+      headers: getAuthHeaders(),
       cache: "no-store",
     });
 
@@ -57,6 +74,7 @@ export const askQuestion = async (
   const response = await fetch(`${API_URL}/chat`, {
     method: "POST",
     headers: {
+      ...getAuthHeaders(),
       "Content-Type": "application/json",
     },
     body: JSON.stringify(payload),
@@ -79,6 +97,7 @@ export const deleteDocument = async (
     `${API_URL}/documents/${documentId}`,
     {
       method: "DELETE",
+      headers: getAuthHeaders(),
     }
   );
 

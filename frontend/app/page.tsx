@@ -2,11 +2,21 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+
 import {
   getDocuments,
   uploadDocument,
   deleteDocument,
 } from "@/services/rag.service";
+
+import {
+  getCurrentUser,
+  logout,
+  removeToken,
+  getToken,
+  type AuthUser,
+} from "@/services/auth.service";
 
 import type { Document } from "@/types/rag.types";
 
@@ -15,13 +25,57 @@ import DocumentList from "@/components/DocumentList";
 import ChatInterface from "@/components/ChatInterface";
 
 export default function Home() {
+  const router = useRouter();
+
   const [documents, setDocuments] = useState<Document[]>([]);
   const [selectedDocument, setSelectedDocument] =
     useState<Document | null>(null);
 
+  const [user, setUser] = useState<AuthUser | null>(null);
+  const [authChecking, setAuthChecking] = useState(true);
+
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
   const [error, setError] = useState("");
+
+  // Verify the user's token before loading the dashboard.
+  useEffect(() => {
+    const verifyAuthentication = async () => {
+      try {
+        if (!getToken()) {
+          router.replace("/login");
+          return;
+        }
+
+        const response = await getCurrentUser();
+
+        const userData =
+          response.data?.user || response.data;
+
+        if (
+          !userData?.userId ||
+          !userData?.name ||
+          !userData?.email
+        ) {
+          throw new Error("Invalid user response");
+        }
+
+        setUser({
+          userId: userData.userId,
+          name: userData.name,
+          email: userData.email,
+        });
+
+        setAuthChecking(false);
+      } catch {
+        removeToken();
+        router.replace("/login");
+      }
+    };
+
+    verifyAuthentication();
+  }, [router]);
 
   const loadDocuments = async () => {
     try {
@@ -55,8 +109,10 @@ export default function Home() {
   };
 
   useEffect(() => {
-    loadDocuments();
-  }, []);
+    if (!authChecking && user) {
+      loadDocuments();
+    }
+  }, [authChecking, user]);
 
   const handleUpload = async (file: File) => {
     try {
@@ -117,10 +173,38 @@ export default function Home() {
     }
   };
 
+  const handleLogout = async () => {
+    try {
+      setLoggingOut(true);
+      await logout();
+      router.replace("/login");
+    } catch (error) {
+      setError(
+        error instanceof Error
+          ? error.message
+          : "Logout failed"
+      );
+      setLoggingOut(false);
+    }
+  };
+
+  // Do not render dashboard content before authentication succeeds.
+  if (authChecking) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-slate-100">
+        <p className="text-sm text-slate-500">
+          Verifying your session...
+        </p>
+      </main>
+    );
+  }
+
+  if (!user) return null;
+
   return (
     <main className="min-h-screen bg-slate-100 text-slate-900">
       <header className="border-b border-slate-200 bg-white px-6 py-4">
-        <div className="mx-auto flex max-w-7xl items-center justify-between">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4">
           <div>
             <h1 className="text-2xl font-bold text-teal-700">
               ViralLens
@@ -130,9 +214,28 @@ export default function Home() {
             </p>
           </div>
 
-          <span className="rounded-full bg-teal-50 px-3 py-1 text-sm text-teal-700">
-            RAG Assistant
-          </span>
+          <div className="flex items-center gap-4">
+            <div className="hidden text-right sm:block">
+              <p className="text-sm font-semibold text-slate-800">
+                {user.name}
+              </p>
+              <p className="text-xs text-slate-500">
+                {user.email}
+              </p>
+            </div>
+
+            <button
+              onClick={handleLogout}
+              disabled={loggingOut}
+              className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-100 disabled:opacity-60"
+            >
+              {loggingOut ? "Logging out..." : "Logout"}
+            </button>
+
+            <span className="hidden rounded-full bg-teal-50 px-3 py-1 text-sm text-teal-700 md:inline-block">
+              RAG Assistant
+            </span>
+          </div>
         </div>
       </header>
 
