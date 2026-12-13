@@ -1,9 +1,10 @@
 
 import multer from "multer";
+import os from "node:os";
 import path from "node:path";
 import fs from "node:fs";
 
-const uploadDirectory = path.resolve("uploads");
+const uploadDirectory = path.join(os.tmpdir(), "virallens-uploads");
 
 if (!fs.existsSync(uploadDirectory)) {
   fs.mkdirSync(uploadDirectory, { recursive: true });
