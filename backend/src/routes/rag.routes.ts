@@ -11,8 +11,10 @@ import {
   getDocumentDetails
 } from "../controllers/rag.controller.js";
 
-const router = Router();
+import { requireAuth } from "../middleware/auth.middleware.js";
 
+const router = Router();
+router.use(requireAuth);
 router.post(
   "/upload",
   uploadDocument.single("file"),

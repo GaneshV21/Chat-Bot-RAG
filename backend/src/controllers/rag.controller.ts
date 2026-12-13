@@ -1,15 +1,20 @@
 
-import type { Request, Response } from "express";
+import type { Response } from "express";
+import type { AuthenticatedRequest } from "../middleware/auth.middleware.js";
 import fs from "node:fs/promises";
 
-import { processDocument } from "../services/document.service.js";
-import { generateRagAnswer } from "../services/chat.service.js";
-import { getAllDocuments } from "../services/document.service.js";
-import { deleteDocument } from "../services/document.service.js";
-import { getDocumentById } from "../services/document.service.js";
+import {
+  processDocument,
+  getAllDocuments,
+  deleteDocument,
+  getDocumentById,
+} from "../services/document.service.js";
 
+import { generateRagAnswer } from "../services/chat.service.js";
+
+// UPLOAD DOCUMENT
 export const uploadAndProcessDocument = async (
-  req: Request,
+  req: AuthenticatedRequest,
   res: Response
 ): Promise<void> => {
   if (!req.file) {
@@ -21,7 +26,12 @@ export const uploadAndProcessDocument = async (
   }
 
   try {
-    const result = await processDocument(req.file.path);
+    const ownerId = req.userId!;
+
+    const result = await processDocument(
+      req.file.path,
+      ownerId
+    );
 
     res.status(201).json({
       success: true,
@@ -38,21 +48,20 @@ export const uploadAndProcessDocument = async (
           : "Document processing failed",
     });
   } finally {
-    // Remove the temporary uploaded file after processing.
     await fs.unlink(req.file.path).catch((error) => {
       console.error("Uploaded file cleanup failed:", error);
     });
   }
 };
 
+// CHAT WITH DOCUMENT
 export const chatWithDocument = async (
-  req: Request,
+  req: AuthenticatedRequest,
   res: Response
 ): Promise<void> => {
   try {
     const { documentId, question } = req.body;
 
-    // Validate request body.
     if (
       typeof documentId !== "string" ||
       !documentId.trim() ||
@@ -66,9 +75,14 @@ export const chatWithDocument = async (
       return;
     }
 
-    // Generate answer using RAG.
+    const ownerId = req.userId!;
+
+    // Verify that the document belongs to the authenticated user.
+    await getDocumentById(documentId, ownerId);
+
     const result = await generateRagAnswer({
       documentId,
+      ownerId,
       question,
     });
 
@@ -79,23 +93,25 @@ export const chatWithDocument = async (
   } catch (error) {
     console.error("RAG chat failed:", error);
 
-    res.status(500).json({
+    const message =
+      error instanceof Error ? error.message : "Failed to generate answer";
+
+    const statusCode = message === "Document not found" ? 404 : 500;
+
+    res.status(statusCode).json({
       success: false,
-      message:
-        error instanceof Error
-          ? error.message
-          : "Failed to generate answer",
+      message,
     });
   }
 };
 
-
+// LIST USER DOCUMENTS
 export const listDocuments = async (
-  _req: Request,
+  req: AuthenticatedRequest,
   res: Response
 ): Promise<void> => {
   try {
-    const documents = await getAllDocuments();
+    const documents = await getAllDocuments(req.userId!);
 
     res.status(200).json({
       success: true,
@@ -112,9 +128,9 @@ export const listDocuments = async (
   }
 };
 
-
+// DELETE USER DOCUMENT
 export const removeDocument = async (
-  req: Request,
+  req: AuthenticatedRequest,
   res: Response
 ): Promise<void> => {
   try {
@@ -128,7 +144,10 @@ export const removeDocument = async (
       return;
     }
 
-    const result = await deleteDocument(documentId);
+    const result = await deleteDocument(
+      documentId,
+      req.userId!
+    );
 
     res.status(200).json({
       success: true,
@@ -147,9 +166,9 @@ export const removeDocument = async (
   }
 };
 
-
+// GET USER DOCUMENT DETAILS
 export const getDocumentDetails = async (
-  req: Request,
+  req: AuthenticatedRequest,
   res: Response
 ): Promise<void> => {
   try {
@@ -163,7 +182,10 @@ export const getDocumentDetails = async (
       return;
     }
 
-    const document = await getDocumentById(documentId);
+    const document = await getDocumentById(
+      documentId,
+      req.userId!
+    );
 
     res.status(200).json({
       success: true,
@@ -181,5 +203,3 @@ export const getDocumentDetails = async (
     });
   }
 };
-
-

@@ -91,13 +91,15 @@ ${content}
     .join("\n\n");
 };
 
-// Main RAG function imported by rag.controller.ts.
+// Main RAG function
 export const generateRagAnswer = async ({
   question,
   documentId,
+  ownerId,
 }: {
   question: string;
   documentId: string;
+  ownerId: string;
 }): Promise<ChatResponse> => {
   if (!question.trim()) {
     throw new Error("Question cannot be empty");
@@ -107,10 +109,15 @@ export const generateRagAnswer = async ({
     throw new Error("Document ID is required");
   }
 
-  // 1. Retrieve the top five relevant chunks.
+  if (!ownerId.trim()) {
+    throw new Error("User authentication is required");
+  }
+
+  // 1. Retrieve chunks belonging to this user and document.
   const retrievedChunks = await searchRelevantChunks({
     question,
     documentId,
+    ownerId,
     limit: 5,
   });
 

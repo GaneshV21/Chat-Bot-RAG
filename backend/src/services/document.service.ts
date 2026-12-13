@@ -1,5 +1,4 @@
 
-import path from "node:path";
 import { randomUUID } from "node:crypto";
 
 import Document from "../models/Document.js";
@@ -9,7 +8,11 @@ import { extractDocumentText } from "./text-extraction.service.js";
 import { createTextChunks } from "./chunking.service.js";
 import { generateEmbedding } from "./embedding.service.js";
 
-export const processDocument = async (filePath: string) => {
+// PROCESS DOCUMENT
+export const processDocument = async (
+  filePath: string,
+  ownerId: string
+) => {
   const extractedDocument = await extractDocumentText(filePath);
 
   if (!extractedDocument.fullText.trim()) {
@@ -33,6 +36,7 @@ export const processDocument = async (filePath: string) => {
 
       records.push({
         documentId,
+        ownerId,
         fileName: extractedDocument.fileName,
         documentVersion: 1,
         chunkIndex: chunk.chunkIndex,
@@ -42,16 +46,17 @@ export const processDocument = async (filePath: string) => {
       });
     }
 
-    // Save document metadata
+    // Save document metadata with ownerId
     await Document.create({
       documentId,
+      ownerId,
       fileName: extractedDocument.fileName,
       fileType: extractedDocument.fileType,
       totalChunks: records.length,
       status: "completed",
     });
 
-    // Save document chunks and embeddings
+    // Save document chunks with ownerId
     await DocumentChunk.insertMany(records);
 
     return {
@@ -62,17 +67,24 @@ export const processDocument = async (filePath: string) => {
       message: "Document processed successfully",
     };
   } catch (error) {
-    // Roll back partial database records if processing fails
-    await Document.deleteOne({ documentId });
-    await DocumentChunk.deleteMany({ documentId });
+    // Roll back only this user's document records
+    await Document.deleteOne({
+      documentId,
+      ownerId,
+    });
+
+    await DocumentChunk.deleteMany({
+      documentId,
+      ownerId,
+    });
 
     throw error;
   }
 };
 
-
-export const getAllDocuments = async () => {
-  const documents = await Document.find()
+// GET ALL DOCUMENTS FOR A USER
+export const getAllDocuments = async (ownerId: string) => {
+  const documents = await Document.find({ ownerId })
     .select("-_id -__v")
     .sort({ createdAt: -1 })
     .lean();
@@ -80,22 +92,32 @@ export const getAllDocuments = async () => {
   return documents;
 };
 
-
-export const deleteDocument = async (documentId: string) => {
-  // Check whether the document exists
-  const document = await Document.findOne({ documentId });
+// DELETE DOCUMENT FOR A USER
+export const deleteDocument = async (
+  documentId: string,
+  ownerId: string
+) => {
+  // Find document belonging to this user only
+  const document = await Document.findOne({
+    documentId,
+    ownerId,
+  });
 
   if (!document) {
     throw new Error("Document not found");
   }
 
-  // Delete all associated chunks and embeddings
+  // Delete associated chunks and embeddings
   const deletedChunks = await DocumentChunk.deleteMany({
     documentId,
+    ownerId,
   });
 
   // Delete document metadata
-  await Document.deleteOne({ documentId });
+  await Document.deleteOne({
+    documentId,
+    ownerId,
+  });
 
   return {
     documentId,
@@ -105,9 +127,15 @@ export const deleteDocument = async (documentId: string) => {
   };
 };
 
-
-export const getDocumentById = async (documentId: string) => {
-  const document = await Document.findOne({ documentId })
+// GET DOCUMENT BY ID FOR A USER
+export const getDocumentById = async (
+  documentId: string,
+  ownerId: string
+) => {
+  const document = await Document.findOne({
+    documentId,
+    ownerId,
+  })
     .select("-_id -__v")
     .lean();
 
@@ -117,5 +145,3 @@ export const getDocumentById = async (documentId: string) => {
 
   return document;
 };
-
-

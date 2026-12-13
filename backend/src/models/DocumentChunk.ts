@@ -8,6 +8,11 @@ const documentChunkSchema = new Schema(
       required: true,
       index: true,
     },
+    ownerId: {
+      type: String,
+      required: true,
+      index: true,
+    },
 
     fileName: {
       type: String,
