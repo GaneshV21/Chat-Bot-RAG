@@ -35,6 +35,13 @@ const getErrorMessage = async (response: Response) => {
   return result.message || "Something went wrong";
 };
 
+export class AuthHttpError extends Error {
+  constructor(message: string, public readonly status: number) {
+    super(message);
+    this.name = "AuthHttpError";
+  }
+}
+
 // Store JWT after successful login.
 export const saveToken = (token: string) => {
   localStorage.setItem("virallens_token", token);
@@ -118,7 +125,10 @@ export const getCurrentUser = async (): Promise<AuthResponse> => {
   });
 
   if (!response.ok) {
-    throw new Error(await getErrorMessage(response));
+    throw new AuthHttpError(
+      await getErrorMessage(response),
+      response.status
+    );
   }
 
   return response.json();

@@ -76,8 +76,8 @@ export default function ChatInterface({
   };
 
   return (
-    <div className="flex min-h-[650px] flex-col">
-      <div className="border-b border-slate-200 px-5 py-4">
+    <div className="flex h-full min-h-0 flex-col overflow-hidden">
+      <div className="shrink-0 border-b border-slate-200 px-5 py-4">
         <h2 className="font-semibold">Document Chat</h2>
 
         <p className="mt-1 truncate text-sm text-slate-500">
@@ -85,7 +85,7 @@ export default function ChatInterface({
         </p>
       </div>
 
-      <div className="flex-1 space-y-5 overflow-y-auto p-5">
+      <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain p-5">
         {messages.length === 0 ? (
           <div className="flex min-h-[400px] flex-col items-center justify-center text-center">
             <div className="mb-3 text-4xl">💬</div>
@@ -126,7 +126,7 @@ export default function ChatInterface({
 
       <form
         onSubmit={handleSubmit}
-        className="border-t border-slate-200 p-4"
+        className="shrink-0 border-t border-slate-200 bg-white p-4"
       >
         <div className="flex gap-3">
           <input

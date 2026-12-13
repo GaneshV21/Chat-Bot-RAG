@@ -213,7 +213,7 @@ export const getCurrentUser = async (
     return res.status(200).json({
       success: true,
       data: {
-        userId: user._id,
+        userId: user.userId,
         name: user.name,
         email: user.email,
       },
