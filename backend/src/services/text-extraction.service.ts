@@ -2,9 +2,9 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import mammoth from "mammoth";
-// Directly import the canvas shim so Vercel includes it in the function bundle.
-import "@napi-rs/canvas";
+import { getData } from "pdf-parse/worker";
 import { PDFParse } from "pdf-parse";
+PDFParse.setWorker(getData());
 
 export interface ExtractedPage {
   pageNumber: number;

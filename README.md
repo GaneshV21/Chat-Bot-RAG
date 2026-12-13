@@ -1,6 +1,8 @@
 
 # ViralLens – AI-Powered Document Intelligence
 
+**Live website:** [https://chat-bot-rag-frontend-lac.vercel.app](https://chat-bot-rag-frontend-lac.vercel.app)
+
 ViralLens is an AI-powered document question-answering application built using Retrieval-Augmented Generation (RAG).
 
 It allows users to upload PDF and DOCX documents and ask questions using natural language. The application retrieves relevant information from the uploaded documents and generates answers grounded in the retrieved content, along with source references.
@@ -308,9 +310,12 @@ Configure the following environment variables:
 
 ```env
 PORT=8002
+CLIENT_URL=http://localhost:3000
 MONGODB_URI=your_mongodb_atlas_connection_string
 JWT_SECRET=your_secure_jwt_secret
 GEMINI_API_KEY=your_gemini_api_key
+GEMINI_CHAT_MODEL=gemini-2.5-flash
+GEMINI_EMBEDDING_MODEL=gemini-embedding-001
 ```
 
 Replace the example values with your actual configuration.
@@ -339,10 +344,10 @@ Create a `.env.local` file in the frontend root directory.
 Configure:
 
 ```env
-NEXT_PUBLIC_API_URL=http://localhost:8002
+NEXT_PUBLIC_BACKEND_URL=http://localhost:8002
 ```
 
-Use the environment variable name expected by your frontend API service if it differs.
+The value is the backend origin only. The frontend adds `/api/auth` and `/api/rag` for the corresponding requests. The checked-in [`frontend/.env.example`](frontend/.env.example) shows the variable format; copy it to `.env.local` for local development.
 
 Start the frontend development server:
 
@@ -353,6 +358,43 @@ npm run dev
 The frontend runs on:
 
 `http://localhost:3000`
+
+## Vercel Deployment
+
+Deploy the `frontend` and `backend` directories as separate Vercel projects, setting each project's **Root Directory** to its respective directory.
+
+### Frontend project environment
+
+Set this variable in the frontend Vercel project's Environment Variables for each environment you deploy:
+
+```env
+NEXT_PUBLIC_BACKEND_URL=https://your-backend-domain.vercel.app
+```
+
+Use the backend deployment's origin only; do not append `/api/rag`. This public variable is embedded in the frontend during its build, so set it before deploying or redeploy after changing it. The frontend's `.env.local` is ignored by Git and is only for local development.
+
+### Backend project environment
+
+Set these variables in the backend Vercel project's Environment Variables:
+
+```env
+CLIENT_URL=https://chat-bot-rag-frontend-lac.vercel.app
+MONGODB_URI=your_mongodb_atlas_connection_string
+JWT_SECRET=your_secure_jwt_secret
+GEMINI_API_KEY=your_gemini_api_key
+GEMINI_CHAT_MODEL=gemini-2.5-flash
+GEMINI_EMBEDDING_MODEL=gemini-embedding-001
+```
+
+Keep the MongoDB URI, JWT secret, and Gemini API key private. `PORT` is used for local development; Vercel manages the port for deployed functions.
+
+The backend connects to MongoDB before handling API requests and reuses an active connection. In MongoDB Atlas, allow connections from the backend's Vercel egress IPs. Vercel's default egress IPs can change; use Vercel Static IPs where available and add those addresses to Atlas's IP Access List.
+
+Check the deployed backend at `/api/health`.
+
+### Uploaded files on Vercel
+
+Uploaded PDFs and DOCX files are written to the function's temporary directory while being processed, then deleted. Extracted text, metadata, and embeddings are stored in MongoDB Atlas. Temporary files do not persist between function invocations; use object storage if users need to download the original files later.
 
 ### 4. MongoDB Atlas Vector Search Configuration
 
@@ -413,8 +455,8 @@ npm start
 
 - Never commit `.env` or `.env.local` files.
 - Never expose the Gemini API key or JWT secret in frontend code.
-- Use environment variables for sensitive configuration.
-- Configure production environment variables separately in the deployment platform.
+- Keep backend secrets in backend environment configuration and deployment platform settings.
+- Configure the frontend's `NEXT_PUBLIC_BACKEND_URL` separately for local and production environments.
 
 
 ## Testing and Verification
