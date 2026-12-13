@@ -7,12 +7,7 @@ import type {
 } from "../types/rag.types";
 
 import { getToken } from "./auth.service";
-
-const API_URL = process.env.NEXT_PUBLIC_API_URL;
-
-if (!API_URL) {
-  throw new Error("NEXT_PUBLIC_API_URL is missing");
-}
+import { RAG_API_URL } from "./api";
 
 // Common headers for all authenticated requests.
 const getAuthHeaders = () => {
@@ -40,7 +35,7 @@ export const uploadDocument = async (
     formData.append("replaceDocumentId", replaceDocumentId);
   }
 
-  const response = await fetch(`${API_URL}/upload`, {
+  const response = await fetch(`${RAG_API_URL}/upload`, {
     method: "POST",
     headers: getAuthHeaders(),
     body: formData,
@@ -58,7 +53,7 @@ export const uploadDocument = async (
 // Get all uploaded documents.
 export const getDocuments =
   async (): Promise<DocumentListResponse> => {
-    const response = await fetch(`${API_URL}/documents`, {
+    const response = await fetch(`${RAG_API_URL}/documents`, {
       method: "GET",
       headers: getAuthHeaders(),
       cache: "no-store",
@@ -77,7 +72,7 @@ export const getDocuments =
 export const askQuestion = async (
   payload: ChatRequest
 ): Promise<ChatResponse> => {
-  const response = await fetch(`${API_URL}/chat`, {
+  const response = await fetch(`${RAG_API_URL}/chat`, {
     method: "POST",
     headers: {
       ...getAuthHeaders(),
@@ -100,7 +95,7 @@ export const deleteDocument = async (
   documentId: string
 ): Promise<{ success: boolean; message: string }> => {
   const response = await fetch(
-    `${API_URL}/documents/${documentId}`,
+    `${RAG_API_URL}/documents/${documentId}`,
     {
       method: "DELETE",
       headers: getAuthHeaders(),

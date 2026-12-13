@@ -1,14 +1,5 @@
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL;
-
-if (!API_URL) {
-  throw new Error("NEXT_PUBLIC_API_URL is missing");
-}
-
-// Your existing API_URL points to /api/rag.
-// Derive the backend base URL for authentication APIs.
-const API_BASE_URL = API_URL.replace(/\/api\/rag\/?$/, "");
-const AUTH_URL = `${API_BASE_URL}/api/auth`;
+import { AUTH_API_URL } from "./api";
 
 export interface AuthUser {
   userId: string;
@@ -63,7 +54,7 @@ export const signup = async (payload: {
   email: string;
   password: string;
 }): Promise<AuthResponse> => {
-  const response = await fetch(`${AUTH_URL}/signup`, {
+  const response = await fetch(`${AUTH_API_URL}/signup`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -83,7 +74,7 @@ export const login = async (payload: {
   email: string;
   password: string;
 }): Promise<AuthResponse> => {
-  const response = await fetch(`${AUTH_URL}/login`, {
+  const response = await fetch(`${AUTH_API_URL}/login`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -116,7 +107,7 @@ export const login = async (payload: {
 export const getCurrentUser = async (): Promise<AuthResponse> => {
   const token = getToken();
 
-  const response = await fetch(`${AUTH_URL}/me`, {
+  const response = await fetch(`${AUTH_API_URL}/me`, {
     method: "GET",
     headers: {
       "x-auth-token": token || "",
@@ -139,7 +130,7 @@ export const logout = async () => {
   const token = getToken();
 
   try {
-    const response = await fetch(`${AUTH_URL}/logout`, {
+    const response = await fetch(`${AUTH_API_URL}/logout`, {
       method: "POST",
       headers: {
         "x-auth-token": token || "",
