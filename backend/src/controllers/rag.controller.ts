@@ -28,9 +28,26 @@ export const uploadAndProcessDocument = async (
   try {
     const ownerId = req.userId!;
 
+    // Optional ID when replacing an existing document
+    const replaceDocumentId = req.body.replaceDocumentId;
+
+    if (
+      replaceDocumentId !== undefined &&
+      (typeof replaceDocumentId !== "string" ||
+        !replaceDocumentId.trim())
+    ) {
+      res.status(400).json({
+        success: false,
+        message: "Invalid replaceDocumentId",
+      });
+      return;
+    }
+
     const result = await processDocument(
       req.file.path,
-      ownerId
+      ownerId,
+      replaceDocumentId,
+      req.file.originalname
     );
 
     res.status(201).json({
@@ -40,12 +57,17 @@ export const uploadAndProcessDocument = async (
   } catch (error) {
     console.error("Document processing failed:", error);
 
-    res.status(500).json({
+    const message =
+      error instanceof Error
+        ? error.message
+        : "Document processing failed";
+
+    const statusCode =
+      message === "Document to replace was not found" ? 404 : 500;
+
+    res.status(statusCode).json({
       success: false,
-      message:
-        error instanceof Error
-          ? error.message
-          : "Document processing failed",
+      message,
     });
   } finally {
     await fs.unlink(req.file.path).catch((error) => {
@@ -78,14 +100,14 @@ export const chatWithDocument = async (
     const ownerId = req.userId!;
 
     // Verify that the document belongs to the authenticated user.
-    await getDocumentById(documentId, ownerId);
+    const document = await getDocumentById(documentId, ownerId);
 
     const result = await generateRagAnswer({
       documentId,
       ownerId,
+      documentVersion: document.documentVersion,
       question,
     });
-
     res.status(200).json({
       success: true,
       data: result,

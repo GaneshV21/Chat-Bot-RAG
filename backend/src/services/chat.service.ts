@@ -12,6 +12,7 @@ import {
 interface ChatSource {
   sourceId: string;
   fileName: string;
+  documentVersion: number;
   pageNumber: number | null;
   chunkIndex: number;
   content: string;
@@ -20,6 +21,7 @@ interface ChatSource {
 
 interface ChatResponse {
   answer: string;
+  documentVersion: number;
   sources: ChatSource[];
 }
 
@@ -96,10 +98,12 @@ export const generateRagAnswer = async ({
   question,
   documentId,
   ownerId,
+  documentVersion,
 }: {
   question: string;
   documentId: string;
   ownerId: string;
+  documentVersion: number;
 }): Promise<ChatResponse> => {
   if (!question.trim()) {
     throw new Error("Question cannot be empty");
@@ -113,11 +117,16 @@ export const generateRagAnswer = async ({
     throw new Error("User authentication is required");
   }
 
-  // 1. Retrieve chunks belonging to this user and document.
+  if (!Number.isInteger(documentVersion) || documentVersion < 1) {
+    throw new Error("Invalid document version");
+  }
+
+  // 1. Retrieve chunks from the active document version.
   const retrievedChunks = await searchRelevantChunks({
     question,
     documentId,
     ownerId,
+    documentVersion,
     limit: 5,
   });
 
@@ -125,6 +134,7 @@ export const generateRagAnswer = async ({
     return {
       answer:
         "I couldn't find relevant information in the uploaded document.",
+      documentVersion,
       sources: [],
     };
   }
@@ -137,6 +147,7 @@ export const generateRagAnswer = async ({
     (chunk, index) => ({
       sourceId: `Source ${index + 1}`,
       fileName: chunk.fileName,
+      documentVersion: chunk.documentVersion,
       pageNumber: chunk.pageNumber,
       chunkIndex: chunk.chunkIndex,
       content: chunk.content,
@@ -188,6 +199,7 @@ ANSWER:
   // 6. Return answer and source information.
   return {
     answer,
+    documentVersion,
     sources,
   };
 };

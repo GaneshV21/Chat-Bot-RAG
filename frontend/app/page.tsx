@@ -145,6 +145,38 @@ export default function Home() {
     }
   };
 
+  const handleReplace = async (
+  documentId: string,
+  file: File
+) => {
+  try {
+    setUploading(true);
+    setError("");
+
+    const response = await uploadDocument(file, documentId);
+
+    await loadDocuments();
+
+    const replacedDocument = response.data;
+
+    setSelectedDocument({
+      documentId: replacedDocument.documentId,
+      fileName: replacedDocument.fileName,
+      fileType: replacedDocument.fileType,
+      totalChunks: replacedDocument.totalChunks,
+      status: "completed",
+    });
+  } catch (error) {
+    setError(
+      error instanceof Error
+        ? error.message
+        : "Document replacement failed"
+    );
+  } finally {
+    setUploading(false);
+  }
+};
+
   const handleDelete = async (documentId: string) => {
     const confirmed = window.confirm(
       "Are you sure you want to delete this document?"
@@ -254,6 +286,7 @@ export default function Home() {
             loading={loading}
             onSelect={setSelectedDocument}
             onDelete={handleDelete}
+            onReplace={handleReplace}
           />
         </aside>
 

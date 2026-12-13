@@ -61,6 +61,13 @@ documentChunkSchema.index(
   }
 );
 
+// Improve owner-specific version retrieval.
+documentChunkSchema.index({
+  ownerId: 1,
+  documentId: 1,
+  documentVersion: 1,
+});
+
 export type DocumentChunkType = InferSchemaType<
   typeof documentChunkSchema
 >;

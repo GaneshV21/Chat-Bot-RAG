@@ -9,6 +9,7 @@ export interface SearchOptions {
   question: string;
   documentId: string;
   ownerId: string;
+  documentVersion: number;
   limit?: number;
 }
 
@@ -17,6 +18,7 @@ export interface RetrievedChunk {
   documentId: string;
   ownerId: string;
   fileName: string;
+  documentVersion: number;
   content: string;
   pageNumber: number | null;
   chunkIndex: number;
@@ -27,6 +29,7 @@ export const searchRelevantChunks = async ({
   question,
   documentId,
   ownerId,
+  documentVersion,
   limit = 5,
 }: SearchOptions): Promise<RetrievedChunk[]> => {
   if (!question.trim()) {
@@ -41,13 +44,18 @@ export const searchRelevantChunks = async ({
     throw new Error("User authentication is required");
   }
 
+  if (!Number.isInteger(documentVersion) || documentVersion < 1) {
+    throw new Error("Invalid document version");
+  }
+
   // Convert the user's question into an embedding.
   const queryEmbedding = await generateEmbedding(
     question,
     "RETRIEVAL_QUERY"
   );
 
-  // Retrieve chunks belonging to this user and document only.
+  // Retrieve chunks belonging to this user,
+  // document, and exact document version.
   const results = await DocumentChunk.aggregate<RetrievedChunk>([
     {
       $vectorSearch: {
@@ -59,6 +67,7 @@ export const searchRelevantChunks = async ({
         filter: {
           documentId: { $eq: documentId },
           ownerId: { $eq: ownerId },
+          documentVersion: { $eq: documentVersion },
         },
       },
     },
@@ -68,6 +77,7 @@ export const searchRelevantChunks = async ({
         documentId: 1,
         ownerId: 1,
         fileName: 1,
+        documentVersion: 1,
         content: 1,
         pageNumber: 1,
         chunkIndex: 1,

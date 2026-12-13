@@ -11,10 +11,14 @@ import { generateEmbedding } from "./embedding.service.js";
 // PROCESS DOCUMENT
 export const processDocument = async (
   filePath: string,
-  ownerId: string
+  ownerId: string,
+  replaceDocumentId?: string,
+  originalFileName?: string
 ) => {
   const extractedDocument = await extractDocumentText(filePath);
-
+  const fileName =
+  originalFileName?.split(/[\\/]/).pop() ||
+  extractedDocument.fileName;
   if (!extractedDocument.fullText.trim()) {
     throw new Error("The uploaded document contains no readable text");
   }
@@ -25,7 +29,35 @@ export const processDocument = async (
     throw new Error("No text chunks were generated");
   }
 
-  const documentId = randomUUID();
+  let documentId: string;
+  let documentVersion: number;
+  let previousVersion: any = null;
+
+  // Determine whether this is a new document or a replacement
+  if (replaceDocumentId) {
+    previousVersion = await Document.findOne({
+      documentId: replaceDocumentId,
+      ownerId,
+      isActive: true,
+      status: "completed",
+    });
+
+    if (!previousVersion) {
+      throw new Error("Document to replace was not found");
+    }
+
+    documentId = replaceDocumentId;
+
+    const latestVersion = await Document.findOne({
+      documentId,
+      ownerId,
+    }).sort({ documentVersion: -1 });
+
+    documentVersion = (latestVersion?.documentVersion || 1) + 1;
+  } else {
+    documentId = randomUUID();
+    documentVersion = 1;
+  }
 
   const records = [];
 
@@ -37,8 +69,8 @@ export const processDocument = async (
       records.push({
         documentId,
         ownerId,
-        fileName: extractedDocument.fileName,
-        documentVersion: 1,
+        fileName,
+        documentVersion,
         chunkIndex: chunk.chunkIndex,
         content: chunk.content,
         pageNumber: chunk.pageNumber,
@@ -46,45 +78,97 @@ export const processDocument = async (
       });
     }
 
-    // Save document metadata with ownerId
+    // Create the new version as inactive initially
     await Document.create({
       documentId,
       ownerId,
-      fileName: extractedDocument.fileName,
+      fileName,
       fileType: extractedDocument.fileType,
+      documentVersion,
+      isActive: false,
       totalChunks: records.length,
       status: "completed",
     });
 
-    // Save document chunks with ownerId
+    // Save chunks and embeddings
     await DocumentChunk.insertMany(records);
+
+    // Activate the new version only after successful processing
+    await Document.updateMany(
+      {
+        documentId,
+        ownerId,
+        isActive: true,
+      },
+      {
+        $set: { isActive: false },
+      }
+    );
+
+    const activationResult = await Document.updateOne(
+      {
+        documentId,
+        ownerId,
+        documentVersion,
+      },
+      {
+        $set: { isActive: true },
+      }
+    );
+
+    if (activationResult.matchedCount === 0) {
+      throw new Error("Failed to activate the new document version");
+    }
 
     return {
       documentId,
-      fileName: extractedDocument.fileName,
+      fileName,
       fileType: extractedDocument.fileType,
+      documentVersion,
       totalChunks: records.length,
-      message: "Document processed successfully",
+      message: replaceDocumentId
+        ? "New document version processed successfully"
+        : "Document processed successfully",
     };
   } catch (error) {
-    // Roll back only this user's document records
+    // Remove only the newly created version and its chunks
     await Document.deleteOne({
       documentId,
       ownerId,
+      documentVersion,
     });
 
     await DocumentChunk.deleteMany({
       documentId,
       ownerId,
+      documentVersion,
     });
+
+    // Restore the previous version if this was a replacement
+    if (previousVersion) {
+      await Document.updateOne(
+        {
+          documentId,
+          ownerId,
+          documentVersion: previousVersion.documentVersion,
+        },
+        {
+          $set: { isActive: true },
+        }
+      );
+    }
 
     throw error;
   }
 };
 
-// GET ALL DOCUMENTS FOR A USER
+// GET ALL ACTIVE DOCUMENTS FOR A USER
 export const getAllDocuments = async (ownerId: string) => {
-  const documents = await Document.find({ ownerId })
+  const documents = await Document.find({
+    ownerId,
+    isActive: true,
+    status: "completed",
+  })
     .select("-_id -__v")
     .sort({ createdAt: -1 })
     .lean();
@@ -92,29 +176,28 @@ export const getAllDocuments = async (ownerId: string) => {
   return documents;
 };
 
-// DELETE DOCUMENT FOR A USER
+// DELETE ALL VERSIONS OF A DOCUMENT FOR A USER
 export const deleteDocument = async (
   documentId: string,
   ownerId: string
 ) => {
-  // Find document belonging to this user only
   const document = await Document.findOne({
     documentId,
     ownerId,
-  });
+  }).sort({ documentVersion: -1 });
 
   if (!document) {
     throw new Error("Document not found");
   }
 
-  // Delete associated chunks and embeddings
+  // Delete chunks and embeddings from every version
   const deletedChunks = await DocumentChunk.deleteMany({
     documentId,
     ownerId,
   });
 
-  // Delete document metadata
-  await Document.deleteOne({
+  // Delete metadata for every version
+  await Document.deleteMany({
     documentId,
     ownerId,
   });
@@ -123,11 +206,11 @@ export const deleteDocument = async (
     documentId,
     fileName: document.fileName,
     deletedChunks: deletedChunks.deletedCount,
-    message: "Document deleted successfully",
+    message: "Document and all its versions deleted successfully",
   };
 };
 
-// GET DOCUMENT BY ID FOR A USER
+// GET ACTIVE DOCUMENT BY ID FOR A USER
 export const getDocumentById = async (
   documentId: string,
   ownerId: string
@@ -135,6 +218,8 @@ export const getDocumentById = async (
   const document = await Document.findOne({
     documentId,
     ownerId,
+    isActive: true,
+    status: "completed",
   })
     .select("-_id -__v")
     .lean();

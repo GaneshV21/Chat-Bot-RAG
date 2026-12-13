@@ -28,11 +28,17 @@ const getAuthHeaders = () => {
 };
 
 // Upload PDF or DOCX document.
+// If replaceDocumentId is provided, a new version is created.
 export const uploadDocument = async (
-  file: File
+  file: File,
+  replaceDocumentId?: string
 ): Promise<UploadResponse> => {
   const formData = new FormData();
   formData.append("file", file);
+
+  if (replaceDocumentId) {
+    formData.append("replaceDocumentId", replaceDocumentId);
+  }
 
   const response = await fetch(`${API_URL}/upload`, {
     method: "POST",
