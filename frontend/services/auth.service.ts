@@ -35,17 +35,17 @@ export class AuthHttpError extends Error {
 
 // Store JWT after successful login.
 export const saveToken = (token: string) => {
-  localStorage.setItem("virallens_token", token);
+  localStorage.setItem("SmartDoc AI_token", token);
 };
 
 // Read stored JWT.
 export const getToken = () => {
-  return localStorage.getItem("virallens_token");
+  return localStorage.getItem("SmartDoc AI_token");
 };
 
 // Remove JWT from browser storage.
 export const removeToken = () => {
-  localStorage.removeItem("virallens_token");
+  localStorage.removeItem("SmartDoc AI_token");
 };
 
 // Signup.

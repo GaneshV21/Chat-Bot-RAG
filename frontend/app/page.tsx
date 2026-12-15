@@ -271,7 +271,7 @@ export default function Home() {
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4">
           <div>
             <h1 className="text-2xl font-bold text-teal-700">
-              ViralLens
+              SmartDoc AI
             </h1>
             <p className="text-sm text-slate-500">
               AI-powered document intelligence
@@ -350,7 +350,7 @@ export default function Home() {
                 </div>
 
                 <h2 className="text-xl font-semibold">
-                  Welcome to ViralLens
+                  Welcome to SmartDoc AI
                 </h2>
 
                 <p className="mt-2 max-w-md text-sm text-slate-500">

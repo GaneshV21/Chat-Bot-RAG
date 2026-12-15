@@ -12,7 +12,7 @@ const startServer = async () => {
     await connectDatabase();
 
     app.listen(PORT, () => {
-      console.log(`ViralLens server running on port ${PORT}`);
+      console.log(`SmartDoc AI server running on port ${PORT}`);
     });
   } catch (error) {
     console.error("Server startup failed:", error);

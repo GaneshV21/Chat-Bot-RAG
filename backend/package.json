@@ -1,5 +1,5 @@
 {
-  "name": "virallens-backend",
+  "name": "SmartDoc AI-backend",
   "version": "1.0.0",
   "private": true,
   "main": "dist/server.js",

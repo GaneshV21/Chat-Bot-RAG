@@ -1,9 +1,9 @@
 
-# ViralLens – AI-Powered Document Intelligence
+# SmartDoc AI – AI-Powered Document Intelligence
 
 **Live website:** [https://chat-bot-rag-frontend-lac.vercel.app](https://chat-bot-rag-frontend-lac.vercel.app)
 
-ViralLens is an AI-powered document question-answering application built using Retrieval-Augmented Generation (RAG).
+SmartDoc AI is an AI-powered document question-answering application built using Retrieval-Augmented Generation (RAG).
 
 It allows users to upload PDF and DOCX documents and ask questions using natural language. The application retrieves relevant information from the uploaded documents and generates answers grounded in the retrieved content, along with source references.
 
@@ -56,7 +56,7 @@ Each user has a private document workspace. Users can upload, replace, query, an
 
 ## System Architecture
 
-ViralLens follows a frontend-backend architecture.
+SmartDoc AI follows a frontend-backend architecture.
 
 - The Next.js frontend provides the user interface for authentication, document uploads, document management, and chat.
 - The Express.js backend handles authentication, document processing, vector search, and AI-generated responses.
@@ -120,7 +120,7 @@ ViralLens follows a frontend-backend architecture.
 
 ## Retrieval-Augmented Generation (RAG) Workflow
 
-ViralLens uses Retrieval-Augmented Generation to answer questions based on uploaded documents.
+SmartDoc AI uses Retrieval-Augmented Generation to answer questions based on uploaded documents.
 
 ### 1. Document Upload
 
@@ -186,7 +186,7 @@ If the retrieved information does not meet the relevance threshold, the applicat
 
 ## Authentication and Security
 
-ViralLens uses JWT-based authentication to protect user accounts and documents.
+SmartDoc AI uses JWT-based authentication to protect user accounts and documents.
 
 ### Authentication Flow
 
@@ -225,7 +225,7 @@ This prevents users from accessing another user's documents through document API
 
 ## Document Version Management
 
-ViralLens supports explicit document replacement.
+SmartDoc AI supports explicit document replacement.
 
 Instead of automatically treating every upload with the same filename as a replacement, users can explicitly select the document they want to replace.
 
@@ -292,7 +292,7 @@ Make sure the following are installed:
 
 ```bash
 git clone <your-repository-url>
-cd virallens
+cd SmartDoc AI
 ```
 
 ### 2. Backend Setup

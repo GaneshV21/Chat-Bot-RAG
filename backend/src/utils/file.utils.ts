@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import fs from "node:fs";
 
-const uploadDirectory = path.join(os.tmpdir(), "virallens-uploads");
+const uploadDirectory = path.join(os.tmpdir(), "SmartDoc AI-uploads");
 
 if (!fs.existsSync(uploadDirectory)) {
   fs.mkdirSync(uploadDirectory, { recursive: true });

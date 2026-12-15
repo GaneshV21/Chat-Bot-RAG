@@ -46,7 +46,7 @@ app.use("/api/rag", ragRoutes);
 app.get("/api/health", (_req, res) => {
   res.status(200).json({
     success: true,
-    message: "ViralLens API is running",
+    message: "SmartDoc AI API is running",
     database: "connected",
   });
 });
